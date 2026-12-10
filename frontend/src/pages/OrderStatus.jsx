@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock3, Coffee, CreditCard, RefreshCw } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -29,7 +29,7 @@ export default function OrderStatus() {
   const [paying, setPaying] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
-  const fetchOrder = async (shouldSyncMidtrans = false) => {
+  const fetchOrder = useCallback(async (shouldSyncMidtrans = false) => {
     const token = localStorage.getItem(`order_token_${orderNumber}`);
     const headers = token ? { 'X-Order-Access-Token': token } : {};
     if (shouldSyncMidtrans && token) {
@@ -37,7 +37,7 @@ export default function OrderStatus() {
     }
     const response = await api.get(`/orders/${orderNumber}`, { headers });
     return response.data;
-  };
+  }, [orderNumber]);
 
   useEffect(() => {
     let active = true;
@@ -61,7 +61,7 @@ export default function OrderStatus() {
       active = false;
       clearInterval(interval);
     };
-  }, [orderNumber]);
+  }, [fetchOrder]);
 
   const handlePayWithMidtrans = async () => {
     if (!order) return;
