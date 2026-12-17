@@ -8,6 +8,7 @@ import {
   QrCode,
   ShoppingBasket,
   ClipboardList,
+  Tags,
   ArrowUpRight,
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
@@ -15,6 +16,7 @@ import useAuthStore from '../store/authStore';
 const adminNavs = [
   { name: 'Ringkasan', path: '/admin', icon: LayoutDashboard },
   { name: 'Produk & Menu', path: '/admin/menu', icon: Coffee },
+  { name: 'Kategori', path: '/admin/categories', icon: Tags },
   { name: 'Pesanan', path: '/admin/orders', icon: ClipboardList },
   { name: 'Laporan', path: '/admin/reports', icon: BarChart3 },
   { name: 'QR Meja', path: '/admin/qr-codes', icon: QrCode },

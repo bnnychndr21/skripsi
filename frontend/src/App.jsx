@@ -13,6 +13,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
 const AdminMenu = lazy(() => import('./pages/admin/Menu'));
+const AdminCategories = lazy(() => import('./pages/admin/Categories'));
 const AdminOrders = lazy(() => import('./pages/admin/Orders'));
 const AdminReports = lazy(() => import('./pages/admin/Reports'));
 const AdminQrCodes = lazy(() => import('./pages/admin/QrCodes'));
@@ -38,6 +39,7 @@ const App = () => {
           
           <Route path="/admin" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminDashboard /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/menu" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminMenu /></DashboardLayout> : <Navigate to="/login" />} />
+          <Route path="/admin/categories" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminCategories /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/orders" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminOrders /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/reports" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminReports /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/qr-codes" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminQrCodes /></DashboardLayout> : <Navigate to="/login" />} />
