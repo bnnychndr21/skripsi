@@ -14,9 +14,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
 const AdminMenu = lazy(() => import('./pages/admin/Menu'));
 const AdminOrders = lazy(() => import('./pages/admin/Orders'));
-const AdminPaymentMethods = lazy(() => import('./pages/admin/PaymentMethods'));
 const AdminReports = lazy(() => import('./pages/admin/Reports'));
-const AdminCategories = lazy(() => import('./pages/admin/Categories'));
 const AdminQrCodes = lazy(() => import('./pages/admin/QrCodes'));
 const KasirDashboard = lazy(() => import('./pages/kasir/Dashboard'));
 
@@ -41,9 +39,7 @@ const App = () => {
           <Route path="/admin" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminDashboard /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/menu" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminMenu /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/orders" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminOrders /></DashboardLayout> : <Navigate to="/login" />} />
-          <Route path="/admin/payment-methods" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminPaymentMethods /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/reports" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminReports /></DashboardLayout> : <Navigate to="/login" />} />
-          <Route path="/admin/categories" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminCategories /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/qr-codes" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminQrCodes /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/kasir" element={user?.role === 'kasir' ? <KasirDashboard /> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" replace />} />

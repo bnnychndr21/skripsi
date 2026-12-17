@@ -23,6 +23,7 @@ class PaymentMethodController extends Controller
             'account_number' => 'nullable|string',
             'account_name' => 'nullable|string',
             'qr_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'qris_static_payload' => 'nullable|string|max:2000',
             'is_active' => 'boolean',
         ]);
 
@@ -43,6 +44,7 @@ class PaymentMethodController extends Controller
             'account_number' => 'nullable|string',
             'account_name' => 'nullable|string',
             'qr_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'qris_static_payload' => 'nullable|string|max:2000',
             'is_active' => 'boolean',
         ]);
 

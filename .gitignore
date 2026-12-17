@@ -1,0 +1,8 @@
+.DS_Store
+**/.DS_Store
+
+# Android build artifacts & local SDK path
+qris-redirect/.gradle/
+qris-redirect/build/
+qris-redirect/app/build/
+qris-redirect/local.properties

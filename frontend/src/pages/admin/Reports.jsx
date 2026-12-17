@@ -10,6 +10,8 @@ export default function AdminReports() {
 
   useEffect(() => {
     fetchOrders();
+    const interval = setInterval(fetchOrders, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchOrders = async () => {
@@ -24,16 +26,23 @@ export default function AdminReports() {
   };
 
   const filteredOrders = orders.filter(order => {
-    if (!startDate || !endDate) return true;
+    if (!startDate && !endDate) return true;
     const orderDate = new Date(order.created_at);
-    return orderDate >= new Date(startDate) && orderDate <= new Date(endDate);
+    if (startDate) {
+      const start = new Date(`${startDate}T00:00:00`);
+      if (orderDate < start) return false;
+    }
+    if (endDate) {
+      const end = new Date(`${endDate}T23:59:59.999`);
+      if (orderDate > end) return false;
+    }
+    return true;
   });
 
-  const totalRevenue = filteredOrders
-    .filter(o => o.payment_status === 'paid')
-    .reduce((sum, o) => sum + Number(o.total_amount), 0);
+  const paidOrders = filteredOrders.filter(o => o.payment_status === 'paid');
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
 
-  const totalTransactions = filteredOrders.length;
+  const totalTransactions = paidOrders.length;
   const avgTransaction = totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
 
   const handleExportCSV = () => {

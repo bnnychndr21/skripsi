@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#f7f4ed">
         <title>Cafe Dejavu</title>
-        <style>
+        <style>k
             :root {
                 color-scheme: light;
                 font-family: "Segoe UI", "Helvetica Neue", sans-serif;

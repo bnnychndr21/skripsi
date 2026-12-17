@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Coffee, QrCode, Sparkles } from 'lucide-react';
+import ScrollReveal from '../components/ScrollReveal';
 
 const currentYear = new Date().getFullYear();
 
@@ -23,7 +24,7 @@ export default function Home() {
       </header>
 
       <main className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-6 sm:px-8 lg:min-h-[calc(100vh-88px)] lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:pb-20 lg:pt-0">
-        <section className="relative z-10 py-5 lg:py-12">
+        <ScrollReveal as="section" className="relative z-10 py-5 lg:py-12">
           <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-[#eee9e5] px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-[#635245]">
             <Sparkles size={14} /> Hangatnya selalu terasa
           </span>
@@ -49,9 +50,9 @@ export default function Home() {
             </div>
             <p className="text-sm text-[#807a75]"><strong className="text-[#3d2718]">Dibuat segar setiap hari</strong><br />untuk cerita yang ingin diulang.</p>
           </div>
-        </section>
+        </ScrollReveal>
 
-        <section className="relative mx-auto w-full max-w-xl lg:max-w-none">
+        <ScrollReveal as="section" delay={120} variant="scale" className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="absolute -right-6 -top-8 h-40 w-40 rounded-full bg-[#efd19e]/50 blur-3xl sm:-right-12 sm:h-56 sm:w-56" />
           <div className="absolute -bottom-8 -left-8 h-40 w-40 rounded-full bg-[#d2c6bd]/70 blur-3xl" />
           <div className="relative overflow-hidden rounded-[2rem] bg-[#e4dbd5] shadow-2xl shadow-[#4c3f35]/15">
@@ -92,7 +93,7 @@ export default function Home() {
               <div><p className="text-xs font-semibold text-[#827973]">Your daily ritual</p><p className="text-sm font-bold text-[#3d2718]">Coffee, made with care</p></div>
             </div>
           </div>
-        </section>
+        </ScrollReveal>
       </main>
       <footer className="mx-auto max-w-7xl px-5 pb-6 text-center text-xs text-[#938d88] sm:px-8 lg:text-left">
         © {currentYear} Cafe Dejavu · Dibuat untuk momen sederhana yang istimewa.

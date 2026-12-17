@@ -51,10 +51,24 @@ class DatabaseSeeder extends Seeder
             ['slug' => 'makanan'],
             ['name' => 'Makanan'],
         );
-        $minuman = Category::updateOrCreate(
-            ['slug' => 'minuman'],
-            ['name' => 'Minuman'],
+        $coffee = Category::updateOrCreate(
+            ['slug' => 'coffee'],
+            ['name' => 'Coffee'],
         );
+        Category::updateOrCreate(
+            ['slug' => 'non-coffee'],
+            ['name' => 'Non Coffee'],
+        );
+        Category::updateOrCreate(
+            ['slug' => 'snack'],
+            ['name' => 'Snack'],
+        );
+
+        if ($oldMinuman = Category::where('slug', 'minuman')->first()) {
+            Product::where('category_id', $oldMinuman->getKey())
+                ->update(['category_id' => $coffee->getKey()]);
+            $oldMinuman->delete();
+        }
 
         Product::updateOrCreate(
             ['category_id' => $makanan->getKey(), 'name' => 'Nasi Goreng Cafe Dejavu'],
@@ -66,7 +80,7 @@ class DatabaseSeeder extends Seeder
         );
 
         Product::updateOrCreate(
-            ['category_id' => $minuman->getKey(), 'name' => 'Kopi Susu Dejavu'],
+            ['category_id' => $coffee->getKey(), 'name' => 'Kopi Susu Dejavu'],
             [
                 'description' => 'Kopi susu khas Cafe Dejavu',
                 'price' => 18000,
@@ -81,12 +95,17 @@ class DatabaseSeeder extends Seeder
 
         PaymentMethod::updateOrCreate(
             ['code' => 'qris'],
-            ['name' => 'QRIS', 'is_active' => true],
+            ['name' => 'QRIS', 'is_active' => false],
         );
 
         PaymentMethod::updateOrCreate(
             ['code' => 'midtrans'],
-            ['name' => 'Pembayaran Otomatis (Midtrans)', 'is_active' => true],
+            ['name' => 'Pembayaran Otomatis (Midtrans)', 'is_active' => false],
+        );
+
+        PaymentMethod::updateOrCreate(
+            ['code' => 'zeny_qris'],
+            ['name' => 'QRIS', 'is_active' => true],
         );
 
         Setting::updateOrCreate(['key' => 'cafe_name'], ['value' => 'Cafe Dejavu']);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Clock3,
@@ -27,11 +27,34 @@ export default function KasirDashboard() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const knownPaidIdsRef = useRef(null);
 
   const fetchOrders = async () => {
     try {
       const response = await api.get('/cashier/orders');
-      setOrders(response.data);
+      const nextOrders = response.data;
+      const nextPaidIds = new Set(
+        nextOrders.filter((item) => item.payment_status === 'paid').map((item) => item.id),
+      );
+
+      if (knownPaidIdsRef.current !== null) {
+        const newlyPaid = nextOrders.find(
+          (item) => item.payment_status === 'paid' && !knownPaidIdsRef.current.has(item.id),
+        );
+        if (newlyPaid) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: `Pembayaran lunas: ${newlyPaid.order_number} (${newlyPaid.customer_name})`,
+            showConfirmButton: false,
+            timer: 3000,
+          });
+        }
+      }
+
+      knownPaidIdsRef.current = nextPaidIds;
+      setOrders(nextOrders);
     } catch {
       Swal.fire('Gagal', 'Data pesanan tidak dapat dimuat', 'error');
     } finally {
@@ -173,7 +196,15 @@ export default function KasirDashboard() {
                       <strong className="cashier-order-number">{order.order_number}</strong>
                       <small className="cashier-order-time">{new Date(order.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</small>
                     </td>
-                    <td><span className="cashier-customer-name">{order.customer_name}</span></td>
+                    <td>
+                      <span className="cashier-customer-name">{order.customer_name}</span>
+                      {order.table_number && (
+                        <small className="cashier-order-time">Meja {order.table_number}</small>
+                      )}
+                      {order.payment?.payment_method?.name && (
+                        <small className="cashier-order-time">{order.payment.payment_method.name}</small>
+                      )}
+                    </td>
                     <td><strong className="cashier-order-total">{currency(order.total_amount)}</strong></td>
                     <td>
                       {order.payment_status === 'unpaid' ? (

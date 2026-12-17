@@ -53,6 +53,19 @@ export default function Checkout() {
 
       const selectedPaymentMethod = paymentMethods.find((method) => String(method.id) === selectedMethod);
 
+      if (selectedPaymentMethod?.code?.toLowerCase() === 'zeny_qris') {
+        await api.post(
+          '/zeny/qris',
+          { order_id: order.id },
+          { headers: { 'X-Order-Access-Token': accessToken } },
+        );
+        saveCart([]);
+        setCart([]);
+        await Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'QRIS Zeny siap dipindai!', showConfirmButton: false, timer: 1400 });
+        navigate(`/order-status/${order.order_number}`);
+        return;
+      }
+
       if (selectedPaymentMethod?.code?.toLowerCase() === 'midtrans') {
         const tokenResponse = await api.post(
           '/midtrans/token',

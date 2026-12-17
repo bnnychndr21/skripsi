@@ -10,6 +10,8 @@ export default function AdminOrders() {
 
   useEffect(() => {
     fetchOrders();
+    const interval = setInterval(fetchOrders, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchOrders = async () => {
@@ -70,7 +72,14 @@ export default function AdminOrders() {
             <tbody>
               {orders.map(order => (
                 <tr key={order.id} className="border-t border-slate-800 hover:bg-slate-800/50 transition">
-                  <td className="p-4 font-bold text-primary-400">{order.order_number}</td>
+                  <td className="p-4">
+                    <div className="font-bold text-primary-400">{order.order_number}</div>
+                    {order.payment?.payment_method?.name && (
+                      <span className="mt-1 inline-block rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">
+                        {order.payment.payment_method.name}
+                      </span>
+                    )}
+                  </td>
                   <td className="p-4 font-medium text-slate-200">{order.customer_name}</td>
                   <td className="p-4 text-slate-300">{order.table_number ? `Meja ${order.table_number}` : '-'}</td>
                   <td className="p-4 font-bold text-slate-100">Rp {Number(order.total_amount).toLocaleString('id-ID')}</td>

@@ -40,6 +40,8 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     fetchStats();
+    const interval = setInterval(fetchStats, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   if (loading) {

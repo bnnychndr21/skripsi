@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Clock3, Coffee, CreditCard, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock3, Coffee, CreditCard, Loader2, RefreshCw } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import Swal from 'sweetalert2';
 import api, { assetUrl } from '../api/axios';
 import { ensureSnapLoaded, syncMidtransStatus } from '../utils/midtrans';
@@ -28,12 +29,19 @@ export default function OrderStatus() {
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const prevPaymentStatusRef = useRef(null);
 
   const fetchOrder = useCallback(async (shouldSyncMidtrans = false) => {
     const token = localStorage.getItem(`order_token_${orderNumber}`);
     const headers = token ? { 'X-Order-Access-Token': token } : {};
     if (shouldSyncMidtrans && token) {
       await syncMidtransStatus(orderNumber, token);
+      try {
+        await api.post(`/zeny/status/${orderNumber}`, {}, { headers });
+      } catch {
+        // Ignore transient Zeny status sync error during background poll
+      }
     }
     const response = await api.get(`/orders/${orderNumber}`, { headers });
     return response.data;
@@ -41,25 +49,48 @@ export default function OrderStatus() {
 
   useEffect(() => {
     let active = true;
+    let timerId;
     const pollOrder = async () => {
       try {
         const current = await fetchOrder(true);
         if (active) {
+          if (
+            prevPaymentStatusRef.current
+            && prevPaymentStatusRef.current !== 'paid'
+            && current.payment_status === 'paid'
+          ) {
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'success',
+              title: 'Pembayaran lunas! Pesanan otomatis diproses.',
+              showConfirmButton: false,
+              timer: 3000,
+            });
+          }
+          prevPaymentStatusRef.current = current.payment_status;
           setOrder(current);
           setError(false);
+
+          const isWaitingZenyQr = current.payment?.payment_method?.code?.toLowerCase() === 'zeny_qris'
+            && current.payment_status !== 'paid'
+            && !current.payment?.qris_dynamic_payload;
+          timerId = setTimeout(pollOrder, isWaitingZenyQr ? 1500 : 5000);
         }
       } catch {
-        if (active) setError(true);
+        if (active) {
+          setError(true);
+          timerId = setTimeout(pollOrder, 5000);
+        }
       } finally {
         if (active) setLoading(false);
       }
     };
 
     pollOrder();
-    const interval = setInterval(pollOrder, 5000);
     return () => {
       active = false;
-      clearInterval(interval);
+      clearTimeout(timerId);
     };
   }, [fetchOrder]);
 
@@ -119,6 +150,48 @@ export default function OrderStatus() {
     }
   };
 
+  const handleConfirmPayment = async () => {
+    const token = localStorage.getItem(`order_token_${orderNumber}`);
+    if (!token) {
+      Swal.fire('Akses ditolak', 'Token pesanan tidak ditemukan di perangkat ini.', 'error');
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: 'Konfirmasi Pembayaran',
+      text: 'Sudah melakukan transfer QRIS tetapi status belum berubah? Kirim konfirmasi ke kasir (opsional lampirkan bukti bayar).',
+      input: 'file',
+      inputAttributes: {
+        accept: 'image/jpeg,image/png,image/webp',
+        'aria-label': 'Upload bukti pembayaran (opsional)',
+      },
+      showCancelButton: true,
+      confirmButtonText: 'Kirim Konfirmasi',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#3d2718',
+    });
+
+    if (!result.isConfirmed) return;
+
+    setConfirming(true);
+    try {
+      const formData = new FormData();
+      if (result.value) {
+        formData.append('proof_of_payment', result.value);
+      }
+      await api.post(`/orders/${orderNumber}/confirm-payment`, formData, {
+        headers: { 'X-Order-Access-Token': token },
+      });
+      const updated = await fetchOrder(false);
+      setOrder(updated);
+      Swal.fire('Konfirmasi terkirim', 'Kasir akan segera memverifikasi pembayaran Anda.', 'success');
+    } catch (err) {
+      Swal.fire('Gagal mengirim konfirmasi', err.response?.data?.message || 'Silakan coba lagi.', 'error');
+    } finally {
+      setConfirming(false);
+    }
+  };
+
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-[#f7f4ec]"><div className="h-56 w-full max-w-lg animate-pulse rounded-[2rem] bg-[#e8e8df]" /></div>;
   }
@@ -140,6 +213,7 @@ export default function OrderStatus() {
   const paymentStatus = paymentStatuses[order.payment_status] || { label: order.payment_status, style: 'bg-slate-100 text-slate-700' };
   const paymentMethod = order.payment?.payment_method;
   const isQrisPayment = paymentMethod?.code?.toLowerCase() === 'qris';
+  const isZenyQrisPayment = paymentMethod?.code?.toLowerCase() === 'zeny_qris';
   const isMidtransPayment = paymentMethod?.code?.toLowerCase() === 'midtrans';
 
   return (
@@ -162,6 +236,51 @@ export default function OrderStatus() {
             <div className="rounded-2xl border border-[#eeece3] p-4"><p className="mb-2 text-xs font-bold text-[#908984]">Status pesanan</p><span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${orderStatus.style}`}><Clock3 size={13} /> {orderStatus.label}</span></div>
             <div className="rounded-2xl border border-[#eeece3] p-4"><p className="mb-2 text-xs font-bold text-[#908984]">Pembayaran</p><span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-bold ${paymentStatus.style}`}>{paymentStatus.label}</span></div>
           </div>
+
+          {isZenyQrisPayment && order.payment_status !== 'paid' && (
+            <section className="mt-6 rounded-2xl border border-[#e7e5db] bg-[#fbfaf6] p-5 text-center sm:p-6">
+              <h2 className="font-extrabold">Bayar dengan QRIS</h2>
+              <p className="mt-2 text-sm text-[#746c66]">
+                Total pembayaran:{' '}
+                <strong className="text-[#3d2718]">
+                  {formatPrice(order.payment?.payable_amount ?? order.total_amount)}
+                </strong>
+              </p>
+
+              {(order.payment?.qris_dynamic_payload || order.payment?.zeny_payment_url) ? (
+                <div className="mx-auto mt-4 inline-block rounded-2xl bg-white p-4 shadow-sm">
+                  <QRCodeSVG
+                    value={order.payment.qris_dynamic_payload || order.payment.zeny_payment_url}
+                    size={224}
+                    includeMargin
+                  />
+                </div>
+              ) : (
+                <div className="mx-auto mt-4 flex max-w-xs flex-col items-center rounded-2xl border border-dashed border-[#ded7ce] bg-white p-6">
+                  <Loader2 size={28} className="animate-spin text-[#bd7446]" />
+                  <p className="mt-3 text-xs font-semibold text-[#746c66]">
+                    Sedang menyiapkan kode QRIS dari Zeny...
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-[#827973]">
+                <Loader2 size={15} className="animate-spin text-[#bd7446]" />
+                <span>Menunggu pembayaran QRIS otomatis...</span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleManualSync}
+                  disabled={syncing}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#d9d2c9] bg-white px-4 py-2.5 text-sm font-bold text-[#645a52] transition hover:bg-[#f7f7f2] disabled:opacity-60"
+                >
+                  <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Memeriksa...' : 'Cek Status'}
+                </button>
+              </div>
+            </section>
+          )}
 
           {isMidtransPayment && order.payment_status !== 'paid' && (
             <section className="mt-6 rounded-2xl border border-[#e7e5db] bg-[#fbfaf6] p-5 text-center sm:p-6">
@@ -192,22 +311,57 @@ export default function OrderStatus() {
 
           {isQrisPayment && order.payment_status !== 'paid' && (
             <section className="mt-6 rounded-2xl border border-[#e7e5db] bg-[#fbfaf6] p-5 text-center sm:p-6">
-              <h2 className="font-extrabold">Bayar dengan QRIS</h2>
-              {paymentMethod.qr_image ? (
-                <>
-                  <img
-                    src={assetUrl(paymentMethod.qr_image)}
-                    alt="QRIS Cafe Dejavu"
-                    className="mx-auto mt-4 h-64 w-64 max-w-full rounded-xl bg-white object-contain p-3"
+              <h2 className="font-extrabold">Bayar dengan QRIS Dinamis</h2>
+              <p className="mt-2 text-sm text-[#746c66]">
+                Nominal pembayaran:{' '}
+                <strong className="text-[#3d2718]">
+                  {formatPrice(order.payment?.payable_amount ?? order.total_amount)}
+                </strong>
+              </p>
+
+              {order.payment?.qris_dynamic_payload ? (
+                <div className="mx-auto mt-4 inline-block rounded-2xl bg-white p-4 shadow-sm">
+                  <QRCodeSVG
+                    value={order.payment.qris_dynamic_payload}
+                    size={224}
+                    includeMargin
                   />
-                  <p className="mt-3 text-sm text-[#746c66]">
-                    Scan QRIS dan pastikan nominal pembayaran sesuai total tagihan.
-                  </p>
-                </>
+                </div>
+              ) : paymentMethod.qr_image ? (
+                <img
+                  src={assetUrl(paymentMethod.qr_image)}
+                  alt="QRIS Cafe Dejavu"
+                  className="mx-auto mt-4 h-64 w-64 max-w-full rounded-xl bg-white object-contain p-3"
+                />
               ) : (
                 <p className="mt-3 text-sm leading-6 text-[#746c66]">
                   QRIS belum dikonfigurasi. Silakan hubungi kasir untuk menyelesaikan pembayaran.
                 </p>
+              )}
+
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-[#827973]">
+                <Loader2 size={15} className="animate-spin text-[#bd7446]" />
+                <span>Menunggu konfirmasi pembayaran otomatis...</span>
+              </div>
+
+              {order.payment?.confirmed_by_customer_at ? (
+                <p className="mt-4 inline-flex rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
+                  Konfirmasi pembayaran telah dikirim. Menunggu verifikasi kasir.
+                </p>
+              ) : (
+                <div className="mt-4">
+                  <p className="mb-2 text-xs text-[#908984]">
+                    Notifikasi pembayaran terasa terlalu lama?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleConfirmPayment}
+                    disabled={confirming}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#3d2718] bg-white px-5 py-2.5 text-sm font-bold text-[#3d2718] transition hover:bg-[#3d2718] hover:text-white disabled:opacity-60"
+                  >
+                    {confirming ? 'Mengirim...' : 'Konfirmasi Pembayaran'}
+                  </button>
+                </div>
               )}
             </section>
           )}

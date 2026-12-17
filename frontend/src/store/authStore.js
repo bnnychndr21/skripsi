@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import api from '../api/axios';
 
+const storedToken = localStorage.getItem('token');
+const storedUser = localStorage.getItem('user');
+
 const useAuthStore = create((set) => ({
-  user: JSON.parse(localStorage.getItem('user')) || null,
-  token: localStorage.getItem('token') || null,
+  user: storedToken && storedUser ? JSON.parse(storedUser) : null,
+  token: storedToken,
   loading: false,
 
   login: async (credentials) => {
@@ -37,14 +40,23 @@ const useAuthStore = create((set) => ({
   },
 
   checkAuth: async () => {
-    if (!localStorage.getItem('token')) return;
+    if (!localStorage.getItem('token')) {
+      localStorage.removeItem('user');
+      set({ user: null, token: null });
+      return;
+    }
     try {
       const response = await api.get('/auth/me');
-      set({ user: response.data });
+      if (response.data?.id && response.data?.role) {
+        localStorage.setItem('user', JSON.stringify(response.data));
+        set({ user: response.data });
+      }
     } catch (error) {
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
-      set({ user: null, token: null });
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        set({ user: null, token: null });
+      }
     }
   }
 }));

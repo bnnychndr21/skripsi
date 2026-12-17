@@ -16,10 +16,21 @@ class Payment extends Model
         'snap_token',
         'payment_type',
         'transaction_status',
+        'qris_dynamic_payload',
+        'unique_code',
+        'payable_amount',
+        'confirmed_by_customer_at',
+        'zeny_payment_id',
+        'zeny_attempt_id',
+        'zeny_expires_at',
+        'zeny_payment_url',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'payable_amount' => 'decimal:2',
+        'confirmed_by_customer_at' => 'datetime',
+        'zeny_expires_at' => 'datetime',
     ];
 
     public function order()

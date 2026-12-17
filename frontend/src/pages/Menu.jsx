@@ -4,6 +4,7 @@ import { ArrowRight, Coffee, Minus, Plus, Search, ShoppingBag, Sparkles, X } fro
 import Swal from 'sweetalert2';
 import api, { assetUrl } from '../api/axios';
 import { readCart, saveCart } from '../utils/cart';
+import ScrollReveal from '../components/ScrollReveal';
 
 const formatPrice = (price) => `Rp ${Number(price).toLocaleString('id-ID')}`;
 
@@ -27,13 +28,33 @@ export default function Menu() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([api.get('/products'), api.get('/categories')])
-      .then(([productsResponse, categoriesResponse]) => {
-        setProducts(productsResponse.data);
-        setCategories(categoriesResponse.data);
-      })
-      .catch(() => Swal.fire('Menu belum tersedia', 'Silakan coba muat ulang halaman beberapa saat lagi.', 'error'))
-      .finally(() => setLoading(false));
+    let active = true;
+    let isInitial = true;
+    const loadMenu = () => {
+      Promise.all([api.get('/products'), api.get('/categories')])
+        .then(([productsResponse, categoriesResponse]) => {
+          if (active) {
+            setProducts(productsResponse.data);
+            setCategories(categoriesResponse.data);
+          }
+        })
+        .catch(() => {
+          if (active && isInitial) {
+            Swal.fire('Menu belum tersedia', 'Silakan coba muat ulang halaman beberapa saat lagi.', 'error');
+          }
+        })
+        .finally(() => {
+          isInitial = false;
+          if (active) setLoading(false);
+        });
+    };
+
+    loadMenu();
+    const interval = setInterval(loadMenu, 10000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const addToCart = (product) => {
@@ -89,7 +110,7 @@ export default function Menu() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-8">
-        <section className="relative mt-6 overflow-hidden rounded-[2rem] bg-[#3d2718] px-6 py-9 text-white sm:mt-8 sm:px-10 sm:py-12 lg:px-14">
+        <ScrollReveal as="section" variant="scale" className="relative mt-6 overflow-hidden rounded-[2rem] bg-[#3d2718] px-6 py-9 text-white sm:mt-8 sm:px-10 sm:py-12 lg:px-14">
           <div className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-[#736053]/40 blur-3xl" />
           <div className="absolute bottom-0 right-[22%] h-28 w-28 rounded-full bg-[#bd7446]/25 blur-2xl" />
           <div className="relative max-w-2xl">
@@ -101,7 +122,7 @@ export default function Menu() {
             {tableNumber && <p className="mt-6 inline-flex rounded-xl bg-[#f5bd68] px-4 py-2.5 text-sm font-bold text-[#3d2718]">Pesanan akan diantar ke Meja {tableNumber}</p>}
           </div>
           <Coffee className="absolute bottom-5 right-7 hidden h-36 w-36 -rotate-12 text-white/[0.08] sm:block lg:right-16 lg:h-48 lg:w-48" strokeWidth={1} />
-        </section>
+        </ScrollReveal>
 
         <section className="mt-9">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -132,21 +153,23 @@ export default function Menu() {
             </div>
           ) : filteredProducts.length ? (
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredProducts.map((product) => (
-                <article key={product.id} className="group overflow-hidden rounded-3xl border border-[#e7e5db] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#3c2f26]/10">
-                  <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} className="relative block w-full overflow-hidden bg-[#ebe9df] text-left">
-                    {product.image ? <img loading="lazy" decoding="async" src={assetUrl(product.image)} alt={product.name} className="h-52 w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-52 items-center justify-center text-[#9b918a]"><Coffee size={48} strokeWidth={1.2} /></div>}
-                    <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#645449] backdrop-blur">{product.category?.name || 'Pilihan Dejavu'}</span>
-                  </button>
-                  <div className="p-5">
-                    <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} className="text-left text-lg font-extrabold text-[#3d2718] transition hover:text-[#bd7446]">{product.name}</button>
-                    <p className="mt-2 min-h-10 text-sm leading-5 text-[#908a86]">{product.description || 'Disiapkan segar khusus untuk menemani harimu.'}</p>
-                    <div className="mt-5 flex items-center justify-between">
-                      <span className="font-black text-[#bd7446]">{formatPrice(product.price)}</span>
-                      <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} aria-label={`Pilih ${product.name}`} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1edea] text-[#5d4331] transition hover:bg-[#3d2718] hover:text-white"><Plus size={19} /></button>
+              {filteredProducts.map((product, index) => (
+                <ScrollReveal key={`${selectedCategory}-${search}-${product.id}`} delay={(index % 6) * 60}>
+                  <article className="group h-full overflow-hidden rounded-3xl border border-[#e7e5db] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#3c2f26]/10">
+                    <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} className="relative block w-full overflow-hidden bg-[#ebe9df] text-left">
+                      {product.image ? <img loading="lazy" decoding="async" src={assetUrl(product.image)} alt={product.name} className="h-52 w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-52 items-center justify-center text-[#9b918a]"><Coffee size={48} strokeWidth={1.2} /></div>}
+                      <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#645449] backdrop-blur">{product.category?.name || 'Pilihan Dejavu'}</span>
+                    </button>
+                    <div className="p-5">
+                      <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} className="text-left text-lg font-extrabold text-[#3d2718] transition hover:text-[#bd7446]">{product.name}</button>
+                      <p className="mt-2 min-h-10 text-sm leading-5 text-[#908a86]">{product.description || 'Disiapkan segar khusus untuk menemani harimu.'}</p>
+                      <div className="mt-5 flex items-center justify-between">
+                        <span className="font-black text-[#bd7446]">{formatPrice(product.price)}</span>
+                        <button onClick={() => { setSelectedProduct(product); setQuantity(1); }} aria-label={`Pilih ${product.name}`} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1edea] text-[#5d4331] transition hover:bg-[#3d2718] hover:text-white"><Plus size={19} /></button>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </ScrollReveal>
               ))}
             </div>
           ) : (

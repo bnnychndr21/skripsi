@@ -44,4 +44,14 @@ return [
         'is_3ds' => env('MIDTRANS_IS_3DS', true),
     ],
 
+    'qris_webhook' => [
+        'secret' => env('QRIS_WEBHOOK_SECRET'),
+    ],
+
+    'zeny' => [
+        'base_url' => env('ZENY_BASE_URL'),
+        'secret_key' => env('ZENY_SECRET_KEY'),
+        'webhook_secret' => env('ZENY_WEBHOOK_SECRET'),
+    ],
+
 ];

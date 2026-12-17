@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\MidtransController;
+use App\Http\Controllers\Api\QrisWebhookController;
+use App\Http\Controllers\Api\ZenyController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\Admin\CategoryController;
@@ -14,7 +16,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/register', [AuthController::class, 'register']);
-Route::get('/auth/me', [AuthController::class, 'me']);
 
 Route::get('/categories', [ProductController::class, 'categories']);
 Route::get('/products', [ProductController::class, 'index']);
@@ -24,13 +25,20 @@ Route::get('/payment-methods', [PaymentController::class, 'methods']);
 Route::post('/orders', [OrderController::class, 'store']);
 Route::get('/orders/{orderNumber}', [OrderController::class, 'show']);
 Route::get('/orders/{orderNumber}/status', [OrderController::class, 'status']);
+Route::post('/orders/{orderNumber}/confirm-payment', [QrisWebhookController::class, 'confirmByCustomer']);
 Route::post('/payments', [PaymentController::class, 'store']);
+Route::post('/qris/webhook', [QrisWebhookController::class, 'handle']);
 
 Route::post('/midtrans/token', [MidtransController::class, 'getToken']);
 Route::post('/midtrans/status/{orderNumber}', [MidtransController::class, 'syncStatus']);
 Route::post('/midtrans/callback', [MidtransController::class, 'callback']);
 
+Route::post('/zeny/qris', [ZenyController::class, 'createQris']);
+Route::post('/zeny/status/{orderNumber}', [ZenyController::class, 'syncStatus']);
+Route::post('/zeny/webhook', [ZenyController::class, 'webhook']);
+
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
     Route::prefix('cashier')->group(function () {

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PaymentMethod extends Model
 {
-    protected $fillable = ['name', 'code', 'account_number', 'account_name', 'qr_image', 'is_active'];
+    protected $fillable = ['name', 'code', 'account_number', 'account_name', 'qr_image', 'qris_static_payload', 'is_active'];
 
     protected $casts = [
         'is_active' => 'boolean',

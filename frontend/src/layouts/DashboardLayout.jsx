@@ -3,12 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Coffee,
-  CreditCard,
   LayoutDashboard,
   LogOut,
   QrCode,
   ShoppingBasket,
-  Tags,
   ClipboardList,
   ArrowUpRight,
 } from 'lucide-react';
@@ -18,8 +16,6 @@ const adminNavs = [
   { name: 'Ringkasan', path: '/admin', icon: LayoutDashboard },
   { name: 'Produk & Menu', path: '/admin/menu', icon: Coffee },
   { name: 'Pesanan', path: '/admin/orders', icon: ClipboardList },
-  { name: 'Kategori', path: '/admin/categories', icon: Tags },
-  { name: 'Pembayaran', path: '/admin/payment-methods', icon: CreditCard },
   { name: 'Laporan', path: '/admin/reports', icon: BarChart3 },
   { name: 'QR Meja', path: '/admin/qr-codes', icon: QrCode },
 ];

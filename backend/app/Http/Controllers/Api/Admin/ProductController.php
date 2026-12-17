@@ -4,31 +4,31 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
         return response()->json(Product::with('category')->get());
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
+        $data = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'is_available' => 'boolean',
         ]);
 
-        $data = $request->all();
-
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('menus', 'public');
+            $data['image'] = $this->storeMenuImage($request->file('image'));
         }
 
         $product = Product::create($data);
@@ -39,31 +39,27 @@ class ProductController extends Controller
         ], 201);
     }
 
-    public function show($id)
+    public function show($id): JsonResponse
     {
         return response()->json(Product::with('category')->findOrFail($id));
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, $id): JsonResponse
     {
         $product = Product::findOrFail($id);
 
-        $request->validate([
+        $data = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'is_available' => 'boolean',
         ]);
 
-        $data = $request->all();
-
         if ($request->hasFile('image')) {
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-            $data['image'] = $request->file('image')->store('menus', 'public');
+            $this->deleteMenuImage($product->image);
+            $data['image'] = $this->storeMenuImage($request->file('image'));
         }
 
         $product->update($data);
@@ -74,14 +70,35 @@ class ProductController extends Controller
         ]);
     }
 
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
         $product = Product::findOrFail($id);
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
-        }
+        $this->deleteMenuImage($product->image);
         $product->delete();
 
         return response()->json(['message' => 'Product deleted successfully']);
+    }
+
+    private function storeMenuImage(UploadedFile $image): string
+    {
+        $directory = public_path('storage/menus');
+        File::ensureDirectoryExists($directory);
+
+        $filename = $image->hashName();
+        $image->move($directory, $filename);
+
+        return 'menus/'.$filename;
+    }
+
+    private function deleteMenuImage(?string $path): void
+    {
+        if (! $path) {
+            return;
+        }
+
+        $fullPath = public_path('storage/'.ltrim($path, '/'));
+        if (File::exists($fullPath)) {
+            File::delete($fullPath);
+        }
     }
 }
