@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Coffee, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { readCart, saveCart } from '../utils/cart';
+import Swal from 'sweetalert2';
+import api from '../api/axios';
+import { readCart, reconcileCartWithProducts, saveCart } from '../utils/cart';
 
 const formatPrice = (price) => `Rp ${Number(price).toLocaleString('id-ID')}`;
 
@@ -9,6 +11,36 @@ export default function Cart() {
   const [cart, setCart] = useState(readCart);
   const navigate = useNavigate();
   const tableNumber = localStorage.getItem('table_number');
+
+  useEffect(() => {
+    let active = true;
+    api.get('/products')
+      .then((response) => {
+        if (!active || !Array.isArray(response.data)) return;
+        const { cart: synced, changed, removedCount } = reconcileCartWithProducts(readCart(), response.data);
+        if (changed) {
+          saveCart(synced);
+          setCart(synced);
+        }
+        if (removedCount > 0) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'info',
+            title: 'Keranjang diperbarui karena ada menu yang sudah tidak tersedia.',
+            showConfirmButton: false,
+            timer: 3000,
+          });
+        }
+      })
+      .catch(() => {
+        // Ignore silent sync error when loading cart
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateQty = (id, delta) => {
     const updated = cart.map((item) => item.id === id

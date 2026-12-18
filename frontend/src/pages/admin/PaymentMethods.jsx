@@ -440,11 +440,13 @@ export default function AdminPaymentMethods() {
       {/* Section 4: Daftar Metode Pembayaran */}
       <div className="mt-8 bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-lg">
         <h2 className="text-xl font-bold text-slate-100 mb-4">Daftar Metode Pembayaran</h2>
-        {methods.length === 0 ? (
+        {methods.filter((method) => method.code?.toLowerCase() !== 'midtrans').length === 0 ? (
           <p className="text-sm text-slate-400">Belum ada metode pembayaran.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {methods.map((method) => (
+            {methods
+              .filter((method) => method.code?.toLowerCase() !== 'midtrans')
+              .map((method) => (
               <div
                 key={method.id}
                 className="flex items-center justify-between gap-3 rounded-xl bg-slate-800/50 border border-slate-700/50 p-4"

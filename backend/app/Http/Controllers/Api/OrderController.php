@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
@@ -10,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -19,9 +19,11 @@ class OrderController extends Controller
             'customer_name' => 'required|string|max:255',
             'table_number' => 'nullable|string|max:50',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:menus,id',
+            'items.*.product_id' => ['required', Rule::exists('menus', 'id')->where('is_available', true)],
             'items.*.quantity' => 'required|integer|min:1|max:99',
             'notes' => 'nullable|string|max:1000',
+        ], [
+            'items.*.product_id.exists' => 'Menu yang dipilih sudah tidak tersedia. Silakan periksa kembali keranjang Anda.',
         ]);
 
         return DB::transaction(function () use ($request) {
@@ -69,12 +71,14 @@ class OrderController extends Controller
     public function show(Request $request, $orderNumber)
     {
         $order = $this->authorizedOrder($request, $orderNumber);
+
         return response()->json($order->load('orderItems.product', 'payment.paymentMethod'));
     }
 
     public function status(Request $request, $orderNumber)
     {
         $order = $this->authorizedOrder($request, $orderNumber);
+
         return response()->json([
             'order_number' => $order->order_number,
             'status' => $order->status,
@@ -88,6 +92,7 @@ class OrderController extends Controller
         $token = $request->header('X-Order-Access-Token') ?: $request->bearerToken();
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
         abort_unless($token && Hash::check($token, $order->access_token_hash), 403, 'Invalid order access token.');
+
         return $order;
     }
 }

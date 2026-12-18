@@ -17,7 +17,9 @@ class PaymentController extends Controller
 
     public function methods(): JsonResponse
     {
-        $methods = PaymentMethod::where('is_active', true)->get();
+        $methods = PaymentMethod::where('is_active', true)
+            ->whereRaw('LOWER(code) != ?', ['midtrans'])
+            ->get();
 
         return response()->json($methods);
     }

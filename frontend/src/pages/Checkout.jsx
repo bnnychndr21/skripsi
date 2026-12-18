@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Coffee, CreditCard, MapPin, ShieldCheck } from 'lucide-react';
 import api, { assetUrl } from '../api/axios';
 import Swal from 'sweetalert2';
-import { readCart, saveCart } from '../utils/cart';
+import { readCart, reconcileCartWithProducts, saveCart } from '../utils/cart';
 import { ensureSnapLoaded, syncMidtransStatus } from '../utils/midtrans';
 
 const formatPrice = (price) => `Rp ${Number(price).toLocaleString('id-ID')}`;
@@ -21,10 +21,35 @@ export default function Checkout() {
   useEffect(() => {
     api.get('/payment-methods')
       .then((response) => {
-        setPaymentMethods(response.data);
-        if (response.data.length > 0) setSelectedMethod(String(response.data[0].id));
+        const visibleMethods = (Array.isArray(response.data) ? response.data : [])
+          .filter((method) => method.code?.toLowerCase() !== 'midtrans');
+        setPaymentMethods(visibleMethods);
+        if (visibleMethods.length > 0) setSelectedMethod(String(visibleMethods[0].id));
       })
       .catch(() => Swal.fire('Metode pembayaran belum tersedia', 'Pesanan masih dapat dibuat dan dibayar melalui kasir.', 'warning'));
+
+    api.get('/products')
+      .then((response) => {
+        if (!Array.isArray(response.data)) return;
+        const { cart: synced, changed, removedCount } = reconcileCartWithProducts(readCart(), response.data);
+        if (changed) {
+          saveCart(synced);
+          setCart(synced);
+        }
+        if (removedCount > 0) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'info',
+            title: 'Keranjang diperbarui karena ada menu yang sudah tidak tersedia.',
+            showConfirmButton: false,
+            timer: 3000,
+          });
+        }
+      })
+      .catch(() => {
+        // Ignore silent product sync error
+      });
   }, []);
 
   const total = cart.reduce((sum, item) => sum + (Number(item.price) * item.quantity), 0);
@@ -44,7 +69,7 @@ export default function Checkout() {
         customer_name: customerName,
         table_number: tableNumber.trim() || null,
         notes,
-        items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+        items: cart.map((item) => ({ product_id: Number(item.id), quantity: Number(item.quantity) })),
       });
 
       const { order, access_token: accessToken } = response.data;
@@ -127,7 +152,30 @@ export default function Checkout() {
       }
       navigate(`/order-status/${order.order_number}`);
     } catch (error) {
-      Swal.fire('Checkout gagal', error.response?.data?.message || 'Pesanan belum dapat dibuat. Periksa koneksi lalu coba lagi.', 'error');
+      const validationErrors = error.response?.data?.errors;
+      const hasItemError = error.response?.status === 422
+        && validationErrors
+        && Object.keys(validationErrors).some((key) => key.startsWith('items.'));
+
+      if (hasItemError) {
+        try {
+          const productsResponse = await api.get('/products');
+          if (Array.isArray(productsResponse.data)) {
+            const { cart: synced } = reconcileCartWithProducts(readCart(), productsResponse.data);
+            saveCart(synced);
+            setCart(synced);
+          }
+        } catch {
+          // Ignore follow-up product fetch error
+        }
+        Swal.fire(
+          'Menu di keranjang diperbarui',
+          'Beberapa menu sudah tidak tersedia atau berubah. Silakan periksa kembali keranjang lalu coba checkout lagi.',
+          'warning',
+        );
+      } else {
+        Swal.fire('Checkout gagal', error.response?.data?.message || 'Pesanan belum dapat dibuat. Periksa koneksi lalu coba lagi.', 'error');
+      }
     } finally {
       setLoading(false);
     }
