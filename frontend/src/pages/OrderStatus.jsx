@@ -32,19 +32,30 @@ export default function OrderStatus() {
   const [confirming, setConfirming] = useState(false);
   const prevPaymentStatusRef = useRef(null);
 
-  const fetchOrder = useCallback(async (shouldSyncMidtrans = false) => {
+  const fetchOrder = useCallback(async (shouldSyncExternal = false) => {
     const token = localStorage.getItem(`order_token_${orderNumber}`);
     const headers = token ? { 'X-Order-Access-Token': token } : {};
-    if (shouldSyncMidtrans && token) {
-      await syncMidtransStatus(orderNumber, token);
-      try {
-        await api.post(`/zeny/status/${orderNumber}`, {}, { headers });
-      } catch {
-        // Ignore transient Zeny status sync error during background poll
+    const response = await api.get(`/orders/${orderNumber}`, { headers });
+    let data = response.data;
+    const methodCode = data?.payment?.payment_method?.code?.toLowerCase();
+
+    if (shouldSyncExternal && token && data?.payment_status !== 'paid') {
+      if (methodCode === 'midtrans') {
+        await syncMidtransStatus(orderNumber, token);
+        const refreshed = await api.get(`/orders/${orderNumber}`, { headers });
+        data = refreshed.data;
+      } else if (methodCode === 'zeny_qris') {
+        try {
+          await api.post(`/zeny/status/${orderNumber}`, {}, { headers });
+          const refreshed = await api.get(`/orders/${orderNumber}`, { headers });
+          data = refreshed.data;
+        } catch {
+          // Ignore transient Zeny status sync error during background poll
+        }
       }
     }
-    const response = await api.get(`/orders/${orderNumber}`, { headers });
-    return response.data;
+
+    return data;
   }, [orderNumber]);
 
   useEffect(() => {
@@ -72,10 +83,14 @@ export default function OrderStatus() {
           setOrder(current);
           setError(false);
 
-          const isWaitingZenyQr = current.payment?.payment_method?.code?.toLowerCase() === 'zeny_qris'
+          const methodCode = current.payment?.payment_method?.code?.toLowerCase();
+          const isWaitingZenyQr = methodCode === 'zeny_qris'
             && current.payment_status !== 'paid'
             && !current.payment?.qris_dynamic_payload;
-          timerId = setTimeout(pollOrder, isWaitingZenyQr ? 1500 : 5000);
+          const isWaitingNativeQris = methodCode === 'qris'
+            && current.payment_status !== 'paid';
+          const pollMs = isWaitingZenyQr ? 1500 : isWaitingNativeQris ? 3000 : 5000;
+          timerId = setTimeout(pollOrder, pollMs);
         }
       } catch {
         if (active) {
@@ -318,6 +333,11 @@ export default function OrderStatus() {
                   {formatPrice(order.payment?.payable_amount ?? order.total_amount)}
                 </strong>
               </p>
+              {Number(order.payment?.unique_code) > 0 && (
+                <p className="mt-1 text-xs text-[#827973]">
+                  (Subtotal {formatPrice(order.total_amount)} + kode unik Rp {order.payment.unique_code} untuk verifikasi otomatis)
+                </p>
+              )}
 
               {order.payment?.qris_dynamic_payload ? (
                 <div className="mx-auto mt-4 inline-block rounded-2xl bg-white p-4 shadow-sm">
@@ -342,6 +362,17 @@ export default function OrderStatus() {
               <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-[#827973]">
                 <Loader2 size={15} className="animate-spin text-[#bd7446]" />
                 <span>Menunggu konfirmasi pembayaran otomatis...</span>
+              </div>
+
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleManualSync}
+                  disabled={syncing}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#d9d2c9] bg-white px-4 py-2 text-xs font-bold text-[#645a52] transition hover:bg-[#f7f7f2] disabled:opacity-60"
+                >
+                  <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Memeriksa...' : 'Cek Status'}
+                </button>
               </div>
 
               {order.payment?.confirmed_by_customer_at ? (

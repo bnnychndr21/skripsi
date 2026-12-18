@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Coffee,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   QrCode,
@@ -19,6 +20,7 @@ const adminNavs = [
   { name: 'Kategori', path: '/admin/categories', icon: Tags },
   { name: 'Pesanan', path: '/admin/orders', icon: ClipboardList },
   { name: 'Laporan', path: '/admin/reports', icon: BarChart3 },
+  { name: 'Pembayaran & QRIS', path: '/admin/payment-methods', icon: CreditCard },
   { name: 'QR Meja', path: '/admin/qr-codes', icon: QrCode },
 ];
 

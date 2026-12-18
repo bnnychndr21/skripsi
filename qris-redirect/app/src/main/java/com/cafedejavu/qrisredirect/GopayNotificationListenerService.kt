@@ -4,11 +4,15 @@ import android.app.Notification
 import android.content.Intent
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.concurrent.ConcurrentHashMap
 
 class GopayNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn ?: return
+        if ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) {
+            return
+        }
         val packageName = sbn.packageName ?: return
         val config = WebhookConfig(this)
 
@@ -51,6 +55,14 @@ class GopayNotificationListenerService : NotificationListenerService() {
 
         if (!isPaymentKeyword) return
 
+        val now = System.currentTimeMillis()
+        val dedupKey = "$packageName|$amount|$combined"
+        val previous = recentNotifications.put(dedupKey, now)
+        if (previous != null && now - previous < DEDUP_WINDOW_MS) {
+            return
+        }
+        recentNotifications.entries.removeIf { now - it.value >= DEDUP_WINDOW_MS }
+
         config.appendLog("Terdeteksi ($packageName): Rp $amount | $combined")
         WebhookSender.sendPaymentNotification(
             context = this,
@@ -62,11 +74,14 @@ class GopayNotificationListenerService : NotificationListenerService() {
     }
 
     companion object {
+        private const val DEDUP_WINDOW_MS = 5_000L
+        private val recentNotifications = ConcurrentHashMap<String, Long>()
         private val AMOUNT_REGEX = Regex("""(?:rp|idr)\.?\s*([0-9][0-9.,]*)""", RegexOption.IGNORE_CASE)
 
         fun parseRupiahAmount(text: String): Long? {
             val match = AMOUNT_REGEX.find(text) ?: return null
-            val digits = match.groupValues[1].replace(Regex("[^0-9]"), "")
+            val normalized = match.groupValues[1].replace(Regex("""[.,]00$"""), "")
+            val digits = normalized.replace(Regex("[^0-9]"), "")
             return digits.toLongOrNull()
         }
     }

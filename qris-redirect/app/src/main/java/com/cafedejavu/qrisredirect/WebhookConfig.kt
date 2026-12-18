@@ -44,7 +44,7 @@ class WebhookConfig(context: Context) {
         private const val KEY_TARGET_PACKAGE = "target_package"
         private const val KEY_LOGS = "logs"
 
-        const val DEFAULT_WEBHOOK_URL = "http://10.0.2.2:8000/api/qris/webhook"
+        const val DEFAULT_WEBHOOK_URL = "https://dejavu.lingkara.my.id/api/qris/webhook"
         const val DEFAULT_WEBHOOK_SECRET = "dejavu-qris-secret-2026"
         const val DEFAULT_TARGET_PACKAGE = "com.gojek.merchant"
     }

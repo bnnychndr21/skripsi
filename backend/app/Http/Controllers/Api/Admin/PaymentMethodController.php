@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaymentMethod;
+use App\Services\QrisService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -32,6 +34,7 @@ class PaymentMethodController extends Controller
         }
 
         $method = PaymentMethod::create($data);
+
         return response()->json(['message' => 'Payment method created', 'method' => $method], 201);
     }
 
@@ -40,7 +43,7 @@ class PaymentMethodController extends Controller
         $method = PaymentMethod::findOrFail($id);
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:payment_methods,code,' . $id,
+            'code' => 'required|string|unique:payment_methods,code,'.$id,
             'account_number' => 'nullable|string',
             'account_name' => 'nullable|string',
             'qr_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
@@ -53,13 +56,32 @@ class PaymentMethodController extends Controller
         }
 
         $method->update($data);
+
         return response()->json(['message' => 'Payment method updated', 'method' => $method]);
     }
 
     public function destroy($id)
     {
         PaymentMethod::findOrFail($id)->delete();
+
         return response()->json(['message' => 'Payment method deleted']);
+    }
+
+    public function previewQris(Request $request, QrisService $qrisService): JsonResponse
+    {
+        $data = $request->validate([
+            'qris_static_payload' => 'required|string|max:2000',
+            'amount' => 'required|numeric|min:1',
+        ]);
+
+        $dynamicPayload = $qrisService->generateDynamic(
+            $data['qris_static_payload'],
+            (float) $data['amount'],
+        );
+
+        return response()->json([
+            'dynamic_payload' => $dynamicPayload,
+        ]);
     }
 
     private function storeQrImage(UploadedFile $image): string
@@ -70,6 +92,6 @@ class PaymentMethodController extends Controller
         $filename = $image->hashName();
         $image->move($directory, $filename);
 
-        return 'payment-methods/' . $filename;
+        return 'payment-methods/'.$filename;
     }
 }

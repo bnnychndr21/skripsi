@@ -41,7 +41,8 @@ class QrisService
     public function extractAmountFromText(string $text): ?int
     {
         if (preg_match('/(?:rp|idr)\.?\s*([0-9][0-9.,]*)/i', $text, $matches)) {
-            $digits = preg_replace('/[^0-9]/', '', $matches[1]);
+            $normalized = preg_replace('/[.,]00$/', '', $matches[1]);
+            $digits = preg_replace('/[^0-9]/', '', (string) $normalized);
             if ($digits !== '') {
                 return (int) $digits;
             }

@@ -186,8 +186,14 @@ export default function Checkout() {
               ) : <p className="mt-4 rounded-xl bg-[#f7f4ec] p-4 text-sm leading-6 text-[#837d78]">Pembayaran dapat dilakukan melalui kasir setelah pesanan dibuat.</p>}
               {selectedPaymentMethod?.code?.toLowerCase() === 'qris' && (
                 <div className="mt-5 rounded-2xl border border-[#e7e5db] bg-[#fbfaf6] p-5 text-center">
-                  <h3 className="font-extrabold">Scan QRIS untuk membayar</h3>
-                  {selectedPaymentMethod.qr_image ? (
+                  <h3 className="font-extrabold">QRIS Dinamis</h3>
+                  {selectedPaymentMethod.qris_static_payload ? (
+                    <p className="mt-2 text-sm leading-6 text-[#746c66]">
+                      Kode <strong>QRIS Dinamis</strong> dengan nominal otomatis{' '}
+                      <strong>{formatPrice(total)}</strong> (ditambah kode unik verifikasi jika ada)
+                      akan langsung ditampilkan setelah Anda menekan <strong>Buat pesanan</strong>.
+                    </p>
+                  ) : selectedPaymentMethod.qr_image ? (
                     <>
                       <img
                         src={assetUrl(selectedPaymentMethod.qr_image)}

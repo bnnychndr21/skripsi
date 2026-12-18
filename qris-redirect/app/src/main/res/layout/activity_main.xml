@@ -49,7 +49,7 @@
             android:id="@+id/etWebhookUrl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="http://192.168.1.10:8000/api/qris/webhook"
+            android:hint="https://dejavu.lingkara.my.id/api/qris/webhook"
             android:inputType="textUri" />
 
         <TextView

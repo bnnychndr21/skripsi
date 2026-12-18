@@ -27,7 +27,7 @@ class DatabaseSeeder extends Seeder
         $upsertStaff = static function (string $email, string $legacyEmail, array $attributes): void {
             $user = User::where('email', $email)->first()
                 ?? User::where('email', $legacyEmail)->first()
-                ?? new User();
+                ?? new User;
 
             $user->fill([...$attributes, 'email' => $email]);
             $user->save();
@@ -95,7 +95,7 @@ class DatabaseSeeder extends Seeder
 
         PaymentMethod::updateOrCreate(
             ['code' => 'qris'],
-            ['name' => 'QRIS', 'is_active' => false],
+            ['name' => 'QRIS', 'is_active' => true],
         );
 
         PaymentMethod::updateOrCreate(
@@ -105,7 +105,7 @@ class DatabaseSeeder extends Seeder
 
         PaymentMethod::updateOrCreate(
             ['code' => 'zeny_qris'],
-            ['name' => 'QRIS', 'is_active' => true],
+            ['name' => 'QRIS', 'is_active' => false],
         );
 
         Setting::updateOrCreate(['key' => 'cafe_name'], ['value' => 'Cafe Dejavu']);

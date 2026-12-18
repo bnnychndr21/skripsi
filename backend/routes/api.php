@@ -1,17 +1,17 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ProductController;
-use App\Http\Controllers\Api\OrderController;
-use App\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\MidtransController;
-use App\Http\Controllers\Api\QrisWebhookController;
-use App\Http\Controllers\Api\ZenyController;
-use App\Http\Controllers\Api\Admin\DashboardController;
-use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\Admin\CategoryController;
+use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\PaymentMethodController;
+use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\MidtransController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\QrisWebhookController;
+use App\Http\Controllers\Api\ZenyController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -52,16 +52,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/dashboard/sales-chart', [DashboardController::class, 'index']);
         Route::get('/dashboard/top-products', [DashboardController::class, 'index']);
-        
+
         Route::apiResource('products', AdminProductController::class);
         Route::apiResource('categories', CategoryController::class);
+        Route::post('/payment-methods/preview-qris', [PaymentMethodController::class, 'previewQris']);
         Route::apiResource('payment-methods', PaymentMethodController::class);
-        
+
         Route::get('/orders', [AdminOrderController::class, 'index']);
         Route::get('/orders/{id}', [AdminOrderController::class, 'show']);
         Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
         Route::patch('/orders/{id}/payment-status', [AdminOrderController::class, 'updatePaymentStatus']);
-        
+
         Route::get('/reports/sales', [DashboardController::class, 'salesReport']);
         Route::get('/reports/sales/export', [DashboardController::class, 'exportReport']);
     });

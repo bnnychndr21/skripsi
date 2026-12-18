@@ -17,6 +17,7 @@ const AdminCategories = lazy(() => import('./pages/admin/Categories'));
 const AdminOrders = lazy(() => import('./pages/admin/Orders'));
 const AdminReports = lazy(() => import('./pages/admin/Reports'));
 const AdminQrCodes = lazy(() => import('./pages/admin/QrCodes'));
+const AdminPaymentMethods = lazy(() => import('./pages/admin/PaymentMethods'));
 const KasirDashboard = lazy(() => import('./pages/kasir/Dashboard'));
 
 const App = () => {
@@ -42,6 +43,7 @@ const App = () => {
           <Route path="/admin/categories" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminCategories /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/orders" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminOrders /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/reports" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminReports /></DashboardLayout> : <Navigate to="/login" />} />
+          <Route path="/admin/payment-methods" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminPaymentMethods /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/admin/qr-codes" element={user?.role === 'admin' ? <DashboardLayout role="admin"><AdminQrCodes /></DashboardLayout> : <Navigate to="/login" />} />
           <Route path="/kasir" element={user?.role === 'kasir' ? <KasirDashboard /> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
